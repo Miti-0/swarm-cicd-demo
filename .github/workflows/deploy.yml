@@ -1,4 +1,4 @@
-name: Build and Push Swarm Image
+name: Traini Swarm CI/CD
 
 on:
 push:
@@ -8,8 +8,8 @@ env:
 REGISTRY: ghcr.io
 
 jobs:
-build-and-push:
-runs-on: ubuntu-latest
+build-and-deploy:
+runs-on: self-hosted
 permissions:
   contents: read
   packages: write
@@ -39,3 +39,9 @@ steps:
       context: .
       push: true
       tags: ${{ steps.meta.outputs.tags }}
+
+  - name: Update Swarm service on traini
+    run: |
+      docker pull ghcr.io/miti-0/swarm-cicd-demo:latest
+      docker service update --image ghcr.io/miti-0/swarm-cicd-demo:latest --force cicd-web
+      docker service ps cicd-web
