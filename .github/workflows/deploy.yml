@@ -1,53 +1,41 @@
-name: Traini Swarm CI/CD
+name: Build and Push Swarm Image
 
 on:
-  push:
-    branches: [main]
+push:
+branches: [main]
 
 env:
-  REGISTRY: ghcr.io
+REGISTRY: ghcr.io
 
 jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+build-and-push:
+runs-on: ubuntu-latest
+permissions:
+  contents: read
+  packages: write
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+steps:
+  - name: Checkout code
+    uses: actions/checkout@v4
 
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+  - name: Log in to GitHub Container Registry
+    uses: docker/login-action@v3
+    with:
+      registry: ${{ env.REGISTRY }}
+      username: ${{ github.actor }}
+      password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract lowercase image tags
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ github.repository }}
-          tags: |
-            type=raw,value=latest
+  - name: Extract lowercase image tags
+    id: meta
+    uses: docker/metadata-action@v5
+    with:
+      images: ${{ env.REGISTRY }}/${{ github.repository }}
+      tags: |
+        type=raw,value=latest
 
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-
-      - name: Update Swarm service over SSH
-        uses: appleboy/ssh-action@v1.1.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          port: 22
-          script: |
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker service update --with-registry-auth --image ghcr.io/miti-0/swarm-cicd-demo:latest cicd-web
-            docker service ps cicd-web
+  - name: Build and push Docker image
+    uses: docker/build-push-action@v6
+    with:
+      context: .
+      push: true
+      tags: ${{ steps.meta.outputs.tags }}
