@@ -10,7 +10,7 @@ env:
 
 jobs:
   build-and-deploy:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
@@ -34,6 +34,13 @@ jobs:
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
       - name: Update Swarm service on traini
-        run: |
-          docker service update --with-registry-auth --image ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest cicd-web
-          docker service ps cicd-web
+        uses: appleboy/ssh-action@v1.1.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: 22
+          script: |
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker service update --with-registry-auth --image ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest cicd-web
+            docker service ps cicd-web
